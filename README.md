@@ -163,6 +163,49 @@ Open http://127.0.0.1:5173. The first backend start loads MiniLM and Chroma
 
 ---
 
+## Deploy on Vercel
+
+The app is deployed as two Git-connected projects from this repository:
+
+| Project | Root | Framework | Role |
+|---------|------|-----------|------|
+| `growchatbot-api` | `/` | FastAPI | `/api/*`, Groq generation |
+| `growchatbot` | `frontend/` | Vite | static UI, proxies `/api/*` to the API project |
+
+Vercel Functions cannot run ChromaDB (it needs a writable directory) or torch
+(too large for the bundle), so `deploy/` swaps only those two seams:
+
+- `deploy/serverless_retrieval.py` - the 44-chunk index as a precomputed matrix;
+  it answers the same `collection.query` call as Chroma with cosine distance.
+- `deploy/onnx_embedder.py` - `all-MiniLM-L6-v2` through onnxruntime with the
+  same mean pooling + L2 normalisation.
+- `deploy/vercel_app.py` - loads `app.main:app` unchanged, injects those two
+  stores, and warms them in the lifespan.
+
+Guardrails, the retrieval gate, prompts, Groq generation, the validator and
+citations are the production code path, not a copy. `deploy/scripts/build_assets.py`
+regenerates the artefacts and refuses to finish unless parity holds:
+
+```powershell
+.\.venv\Scripts\python.exe deploy\scripts\build_assets.py
+# embedding parity: min cosine 1.000000
+# retrieval parity: 48/48 identical top-10, max distance gap 4.77e-07
+```
+
+Dynamic int8 quantisation of the ONNX model was measured and rejected (worst
+cosine 0.9868, 5/48 identical retrievals); the fp32 export is 91 MB, inside the
+500 MB function limit.
+
+Configuration in the Vercel project: `GROQ_API_KEY` (Production + Preview). The
+rest of `backend/.env` is not needed in the cloud. To exercise the serverless
+adapter locally:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn deploy.vercel_app:app --port 8001
+```
+
+---
+
 ## Configuration
 
 All settings live in `backend/.env` (template: `backend/.env.example`).
@@ -341,6 +384,12 @@ backend/
 frontend/
   src/                     React 19 chat UI
 storage/chroma/            generated persistent vector store
+deploy/
+  vercel_app.py            Vercel entrypoint (FastAPI app + swaps)
+  onnx_embedder.py         MiniLM via onnxruntime
+  serverless_retrieval.py  precomputed index with Chroma's query contract
+  data/                    index.npz, model.onnx, tokenizer.json
+  scripts/build_assets.py  rebuild + verify the artefacts
 run.ps1                    start backend + frontend in two windows
 ARCHITECTURE.md            design, contracts, data model
 Implementation.md          phase plan, gates, implementation notes

@@ -1,0 +1,14 @@
+# Only the API project needs these directories; the UI project has its own root.
+.venv/
+node_modules/
+frontend/node_modules/
+frontend/dist/
+storage/
+artifacts/
+data/
+backend/tests/
+backend/scripts/
+deploy/scripts/
+__pycache__/
+*.pyc
+.pytest_cache/

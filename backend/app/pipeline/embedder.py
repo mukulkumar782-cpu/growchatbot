@@ -36,7 +36,6 @@ from ..config import (
     MANIFEST_PATH,
     PROJECT_ROOT,
 )
-from .chunker import REQUIRED_METADATA
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +95,10 @@ def load_chunks(path: Path = CHUNKS_PATH) -> list[dict[str, Any]]:
 
 def validate_chunks(chunks: Sequence[dict[str, Any]]) -> None:
     """Fail loudly if a chunk cannot be embedded or cited correctly."""
+    # Imported lazily: chunker pulls in ``tiktoken``, and the API imports this
+    # module on a cold start where token counting is never used.
+    from .chunker import REQUIRED_METADATA  # noqa: PLC0415
+
     if not chunks:
         raise EmbeddingError("No chunks to embed.")
 

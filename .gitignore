@@ -21,6 +21,9 @@ node_modules/
 frontend/dist/
 *.local
 
+# Vercel
+.vercel/
+
 # OS / editor
 .DS_Store
 Thumbs.db
