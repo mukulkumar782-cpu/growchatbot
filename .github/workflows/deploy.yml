@@ -1,0 +1,56 @@
+name: Deploy to Vercel
+
+# Git-triggered deployment: every push to main builds and promotes both
+# Vercel projects. Vercel's native GitHub integration is not used; the CLI
+# deploys to the two existing projects with a dedicated token.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-production
+  cancel-in-progress: true
+
+env:
+  VERCEL_ORG_ID: team_WR6cYaNrfovBGzylhF2D1gQX
+  VERCEL_TELEMETRY_DISABLED: "1"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Deploy API (FastAPI function)
+        env:
+          VERCEL_PROJECT_ID: prj_RE2cVQdCBs1osIAHTTAa5mZcPtQW
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes vercel@68.9.0 deploy --prod --yes --token "$VERCEL_TOKEN"
+
+      - name: Deploy UI (Vite static build)
+        env:
+          VERCEL_PROJECT_ID: prj_Rvm6hzraJm5ItxAmGEFWgkTVDsmp
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes vercel@68.9.0 deploy --prod --yes --token "$VERCEL_TOKEN" frontend
+
+      - name: Smoke test production API
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS https://growchatbot-api.vercel.app/api/health | grep -q '"status":"ok"'; then
+              echo "API healthy"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "API health check failed" >&2
+          exit 1

@@ -165,15 +165,22 @@ Open http://127.0.0.1:5173. The first backend start loads MiniLM and Chroma
 
 ## Deploy on Vercel
 
-The app is deployed as two Git-connected projects from this repository:
+The app is deployed as two Vercel projects, promoted from this repository by
+GitHub Actions (`.github/workflows/deploy.yml`) on every push to `main`:
 
-| Project | Root | Framework | Role |
-|---------|------|-----------|------|
-| `growchatbot-api` | `/` | FastAPI | `/api/*`, Groq generation |
+| Project | Deployment root | Framework | Role |
+|---------|-----------------|-----------|------|
+| `growchatbot-api` | repository root | FastAPI | `/api/*`, Groq generation |
 | `growchatbot` | `frontend/` | Vite | static UI, proxies `/api/*` to the API project |
 
 - UI: https://growchatbot-lime.vercel.app
 - API: https://growchatbot-api.vercel.app/api/health
+
+The workflow needs one repository secret, `VERCEL_TOKEN`
+(Settings -> Secrets and variables -> Actions). Both Vercel project ids are
+pinned in the workflow, and `vercel deploy` honours `.vercelignore`, so the
+91 MB model ships with the API function while `frontend/`, `storage/` and the
+test suites are not uploaded to it.
 
 Vercel Functions cannot run ChromaDB (it needs a writable directory) or torch
 (too large for the bundle), so `deploy/` swaps only those two seams:
@@ -373,6 +380,7 @@ TypeScript build, oxlint, and browser checks at 390 px and 1440 px.
 ## Repository layout
 
 ```text
+.github/workflows/deploy.yml  push-to-main Vercel deployment
 backend/
   app/
     api/routes.py          chat + SSE orchestration
