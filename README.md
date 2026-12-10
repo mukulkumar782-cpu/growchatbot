@@ -172,6 +172,9 @@ The app is deployed as two Git-connected projects from this repository:
 | `growchatbot-api` | `/` | FastAPI | `/api/*`, Groq generation |
 | `growchatbot` | `frontend/` | Vite | static UI, proxies `/api/*` to the API project |
 
+- UI: https://growchatbot-lime.vercel.app
+- API: https://growchatbot-api.vercel.app/api/health
+
 Vercel Functions cannot run ChromaDB (it needs a writable directory) or torch
 (too large for the bundle), so `deploy/` swaps only those two seams:
 

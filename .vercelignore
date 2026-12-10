@@ -1,14 +1,18 @@
-# Only the API project needs these directories; the UI project has its own root.
-.venv/
-node_modules/
-frontend/node_modules/
-frontend/dist/
-storage/
-artifacts/
-data/
-backend/tests/
-backend/scripts/
-deploy/scripts/
-__pycache__/
+# Vercel upload exclusions. Patterns are anchored to the repository root with a
+# leading slash: a bare "data/" would also drop deploy/data (the index/model
+# bundle that the function reads at runtime).
+/.venv/
+/node_modules/
+/frontend/node_modules/
+/frontend/dist/
+/storage/
+/artifacts/
+/data/
+/backend/tests/
+/backend/scripts/
+/deploy/scripts/
+/backend/.env
+/.env
+**/__pycache__/
 *.pyc
 .pytest_cache/
